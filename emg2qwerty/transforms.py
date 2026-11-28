@@ -202,7 +202,9 @@ class LogSpectrogram:
         logspec = torch.log10(spec + 1e-6)  # (..., C, freq, T)
         return logspec.movedim(-1, 0)  # (T, ..., C, freq)
 
-
+# this is just a single window, a single example / sample, a single
+# entry in our entire batch
+# (T=622 frames, bands=2, electrode_channels=16, freq=33)
 @dataclass
 class SpecAugment:
     """Applies time and frequency masking as per the paper
@@ -242,8 +244,19 @@ class SpecAugment:
         )
 
     def __call__(self, specgram: torch.Tensor) -> torch.Tensor:
+        # (T=622 frames, bands=2, electrode_channels=16, freq=33)
         # (T, ..., C, freq) -> (..., C, freq, T)
         x = specgram.movedim(0, -1)
+        # (bands=2, electrode_channels=16, freq=33, T=622 frames)
+        # separate masks per electrode (treats bands & electrodes as examples)
+        # so 32 electrodes, so 32 maskings
+
+        # NOTE: two maskings, but still per electrode
+        # for ease just think of the matrix
+        # [frequency x frames]
+        # so masking a frequency would mask an entire row
+        # masking a frame would mask the entire column
+        # one frame per 8 ms, but a frame is 32 ms
 
         # Time masks
         n_t_masks = np.random.randint(self.n_time_masks + 1)

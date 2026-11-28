@@ -50,14 +50,26 @@ logspec:
 
 # paper: max 3 masks of segments of length up to 200 ms
 # frequency masking max 2 masks up to
-# 4 continuous freq bins 
+# 4 continuous freq bins
+# frequency (bins) = n_fft // 2 + 1
 specaug:
   _target_: emg2qwerty.transforms.SpecAugment
   n_time_masks: 3
   time_mask_param: 25  # Max 200ms per time mask for 125Hz spectrogram
+  # frequency bins = 33
+  # max mask out frequency bins = 8
   n_freq_masks: 2
   freq_mask_param: 4
 
+# this is for one window
+# one window = 10k - nfft // 2 + 1 = 622 frames
+# frame = 32 seconds
+# 622, b=2, elec=16, fbin = 33
+# a batch contains 32 windows (mixed from different sessions)
+# so as we create a window, we go through all the tfs:
+# jitters, band movement, masking, padding, etc.
+
+# below is for 1 window
 # below ${specaug} correspond to classes above
 # we can add our own additional data augmentation
 transforms:
