@@ -182,7 +182,7 @@ class TDSConvCTCModule(pl.LightningModule):
         super().__init__()
         self.save_hyperparameters()
 
-        # tds_conv_ctc.yaml = mlp_features: [384]
+        # tds_conv_ctc.yaml = mlp_features: 2 * 384 = 768
         num_features = self.NUM_BANDS * mlp_features[-1]
 
 
@@ -231,7 +231,7 @@ class TDSConvCTCModule(pl.LightningModule):
             # conv2d, relu, skip cnxn, downsampling, layer_norm
             # what's the output from above? since that goes into forward
             TDSConvEncoder(
-                num_features=num_features,
+                num_features=num_features, # 768
                 block_channels=block_channels,
                 # kernel_width: 32  from tds...yml
                 kernel_width=kernel_width,

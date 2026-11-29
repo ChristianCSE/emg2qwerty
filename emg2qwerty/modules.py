@@ -83,13 +83,16 @@ class RotationInvariantMLP(nn.Module):
 
     def __init__(
         self,
-        in_features: int,
-        mlp_features: Sequence[int],
+        in_features: int, # 528 = n_fft // 2 + 1
+        mlp_features: Sequence[int], # 384
         pooling: str = "mean",
         offsets: Sequence[int] = (-1, 0, 1),
     ) -> None:
         super().__init__()
 
+        # TODO(christian): how does the SpectrogramNorm work with the then
+        # linear projection and relu non linearity
+        # would doing a norm before relu help?
         assert len(mlp_features) > 0
         mlp: list[nn.Module] = []
         for out_features in mlp_features:
@@ -107,6 +110,7 @@ class RotationInvariantMLP(nn.Module):
 
         self.offsets = offsets if len(offsets) > 0 else (0,)
 
+    # input is one wristband representation
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         x = inputs  # (T, N, C, ...)
 
@@ -122,6 +126,12 @@ class RotationInvariantMLP(nn.Module):
 
         # Flatten features and pass through MLP:
         # (T, N, rotation, C, ...) -> (T, N, rotation, mlp_features[-1])
+        # (T,N,elec,fbin)
+        # # (T,N,rotation,elec,fbin)
+        # flatten on band? or after band: inclusive => band not in dimensions
+        # exec per band
+        # (T, N, rotation, (band*elec*fbin=1056) seems wrong since notes said
+        # 16*33 = 528 = mlp_features
         x = self.mlp(x.flatten(start_dim=3))
 
         # Pool over rotations:
@@ -157,8 +167,8 @@ class MultiBandRotationInvariantMLP(nn.Module):
 
     def __init__(
         self,
-        in_features: int,
-        mlp_features: Sequence[int],
+        in_features: int, # module.model_config.in_features
+        mlp_features: Sequence[int], # module.model_config.mlp_features
         pooling: str = "mean",
         offsets: Sequence[int] = (-1, 0, 1),
         num_bands: int = 2,
@@ -171,12 +181,14 @@ class MultiBandRotationInvariantMLP(nn.Module):
         # One MLP per band
         self.mlps = nn.ModuleList(
             [
+                # so one forward per band
                 RotationInvariantMLP(
                     in_features=in_features,
                     mlp_features=mlp_features,
                     pooling=pooling,
                     offsets=offsets,
                 )
+                # One MLP per band
                 for _ in range(num_bands)
             ]
         )
@@ -205,11 +217,13 @@ class TDSConv2dBlock(nn.Module):
         kernel_width (int): The kernel size of the temporal convolution.
     """
 
+    # 24, 32, 32
     def __init__(self, channels: int, width: int, kernel_width: int) -> None:
         super().__init__()
         self.channels = channels
         self.width = width
 
+        # 24, 32, 32
         self.conv2d = nn.Conv2d(
             in_channels=channels,
             out_channels=channels,
@@ -218,16 +232,20 @@ class TDSConv2dBlock(nn.Module):
         self.relu = nn.ReLU()
         self.layer_norm = nn.LayerNorm(channels * width)
 
-    # (622,32,768)
+    # window = 622 frames | frame = 32 ms
+    # (622 frames, 32 windows / examples ,768 2 bands * in_fts)
+    # 622, 32, 768
     # T_in: input time frames | C num features
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         # Tin = 622 frames, N examples = 32, C  = 768 features
         T_in, N, C = inputs.shape  # TNC
 
-        # (T,N,C) -> (N,C,T) -> (N, 24, 32, T)
+
+        # 24, 32 = (2 * in_fts)
+        # (T,N,C) -> (N,C,T) -> (N, 24, 32, T) = (32, (24, 32), 622)
         x = inputs.movedim(0, -1).reshape(N, self.channels, self.width, T_in)
 
-        # (ex, filter, slot, time) = (32, 24, 32, 591)
+        # (example, (filter, slot), time frames) = (32, 24, 32, 591)
         x = self.conv2d(x)
         x = self.relu(x)
 
@@ -239,7 +257,7 @@ class TDSConv2dBlock(nn.Module):
         T_out = x.shape[0] # time = 591
         # starts backwards from last index and gets 591 entries
         # i[-t] = (591, N, C)
-        x = x + inputs[-T_out:]
+        x = x + inputs[-T_out:] 
 
         # Layer norm over C
         return self.layer_norm(x)  # TNC
@@ -288,7 +306,7 @@ class TDSConvEncoder(nn.Module):
 
     def __init__(
         self,
-        num_features: int,
+        num_features: int, # 768 = 2 * mlp_features
         block_channels: Sequence[int] = (24, 24, 24, 24),
         kernel_width: int = 32,
     ) -> None:
@@ -300,9 +318,12 @@ class TDSConvEncoder(nn.Module):
             assert (
                 num_features % channels == 0
             ), "block_channels must evenly divide num_features"
+            # 4 convolutions
             tds_conv_blocks.extend(
                 [
+                    # 24, 32, 32
                     TDSConv2dBlock(channels, num_features // channels, kernel_width),
+                    # 768
                     TDSFullyConnectedBlock(num_features),
                 ]
             )
