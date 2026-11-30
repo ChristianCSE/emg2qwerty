@@ -120,6 +120,7 @@ class RotationInvariantMLP(nn.Module):
         # corresponding to the original tensor with its electrode channels
         # shifted by one of ``offsets``:
         # (T, N, C, ...) -> (T, N, rotation, C, ...)
+        # (T, N, electrode=16, fbin=33 ...) -> (T, N, rotation, electrode=16, fbin=33, ...)
         x = torch.stack([x.roll(offset, dims=2) for offset in self.offsets], dim=2)
         # me: so rather than having 1 fixed channel mapping (0,...,15) we now do 3 shifts
         # but each is its own individual thing (T, N, shift, C)
@@ -127,15 +128,15 @@ class RotationInvariantMLP(nn.Module):
         # Flatten features and pass through MLP:
         # (T, N, rotation, C, ...) -> (T, N, rotation, mlp_features[-1])
         # (T,N,elec,fbin)
-        # # (T,N,rotation,elec,fbin)
-        # flatten on band? or after band: inclusive => band not in dimensions
-        # exec per band
-        # (T, N, rotation, (band*elec*fbin=1056) seems wrong since notes said
-        # 16*33 = 528 = mlp_features
-        x = self.mlp(x.flatten(start_dim=3))
+        # flatten(3) (T,N,rotation,elec*fbin)
 
-        # Pool over rotations:
-        # (T, N, rotation, mlp_features[-1]) -> (T, N, mlp_features[-1])
+        # (T, N, rotation, (elec*fbin=528)
+        # 16*33 = 528 = mlp_features
+        x = self.mlp(x.flatten(start_dim=3)) #mlp = (528x384)
+        # post MLP = (622, 32, 3, 384)
+
+        # Pool over rotations: | mlp_fts = output
+        # (T, N, rotation, mlp_features[-1]) -> post avg = (T, N, mlp_features[-1])
         if self.pooling == "max":
             return x.max(dim=2).values
         else:
@@ -181,6 +182,7 @@ class MultiBandRotationInvariantMLP(nn.Module):
         # One MLP per band
         self.mlps = nn.ModuleList(
             [
+                # input: (T, N, 16, 33)
                 # so one forward per band
                 RotationInvariantMLP(
                     in_features=in_features,
@@ -197,9 +199,12 @@ class MultiBandRotationInvariantMLP(nn.Module):
         assert inputs.shape[self.stack_dim] == self.num_bands
 
         inputs_per_band = inputs.unbind(self.stack_dim)
+        # output = [622, 32, 384]
         outputs_per_band = [
             mlp(_input) for mlp, _input in zip(self.mlps, inputs_per_band)
         ]
+        # [[622, 32, 384], [622, 32, 384]]
+        # POST-stacking: [622, 32, 2, 384]
         return torch.stack(outputs_per_band, dim=self.stack_dim)
 
 

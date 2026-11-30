@@ -212,14 +212,17 @@ class TDSConvCTCModule(pl.LightningModule):
             # Paper: Together with rotation augmentation, aim to improve generalizability
             # across user sessions, mainly due to ban placement between sessions (electrode shifts
             # due to placement)
+
+            # input: (T frames, N ex (windows), band, electrode, freq bins)
+            # input: (T, N, 2, 16, 33)
             MultiBandRotationInvariantMLP(
                 in_features=in_features,
                 mlp_features=mlp_features,
                 num_bands=self.NUM_BANDS,
             ),
 
-            # (T, N, num_features)
-            nn.Flatten(start_dim=2),
+            # (T, N, num_features) = [622, 32, 2=stacking both writs, 384]
+            nn.Flatten(start_dim=2), # [622, 32, 2=stacking both writs * 384]
             # TODO(christian) fully convolutional encoder built using
             #  Time-depth Separable convolution blocks
             # conduct experiments on different architectures!

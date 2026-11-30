@@ -7,3 +7,4 @@ decoder:
   lm_weight: 2.0
   insertion_bonus: 2.0
   delete_key: Key.backspace
+# note: we can push the model to do insertions over other operations!
