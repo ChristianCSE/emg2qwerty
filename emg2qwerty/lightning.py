@@ -225,10 +225,6 @@ class TDSConvCTCModule(pl.LightningModule):
             nn.Flatten(start_dim=2), # [622, 32, 2=stacking both writs * 384]
             # TODO(christian) fully convolutional encoder built using
             #  Time-depth Separable convolution blocks
-            # conduct experiments on different architectures!
-            # it's using a tds encoder
-            # LSTM? so can use a different encoder?
-            # class TDSConvEncoder(nn.LSTM) and then call here
             # where actually dim reshape occurs (encoder will reduce dims)
             # there's a TDSConv2dBlock done which exec's:
             # conv2d, relu, skip cnxn, downsampling, layer_norm
@@ -339,6 +335,7 @@ class TDSConvCTCModule(pl.LightningModule):
         )
 
 
+# NOTE: not using tds architecture
 class RNNCTCModule(TDSConvCTCModule):
     def __init__(
         self,

@@ -9,9 +9,12 @@ module:
   rnn_type: lstm
   bidirectional: false
   dropout: 0.0
+
   trim: 124 # 4 blocks (k_w-1)
   # Total temporal receptive field of 125 samples given 4 layers
 
+# stride = window size = target is tile aligned
+# but emgTraining window overlaps
 datamodule:
   _target_: emg2qwerty.lightning.WindowedEMGDataModule
   window_length: 8000  # 4 sec (of typing) windows for 2kHz EMG

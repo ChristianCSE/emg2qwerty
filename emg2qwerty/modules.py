@@ -223,6 +223,7 @@ class TDSConv2dBlock(nn.Module):
     """
 
     # 24, 32, 32
+    # (input_ch=24, output_ch=32, kernel=(1,32))
     def __init__(self, channels: int, width: int, kernel_width: int) -> None:
         super().__init__()
         self.channels = channels
@@ -237,22 +238,25 @@ class TDSConv2dBlock(nn.Module):
         self.relu = nn.ReLU()
         self.layer_norm = nn.LayerNorm(channels * width)
 
-    # window = 622 frames | frame = 32 ms
-    # (622 frames, 32 windows / examples ,768 2 bands * in_fts)
+    # (622 frames, 32 examples ,768 fts = 2 bands * mlp_features)
     # 622, 32, 768
-    # T_in: input time frames | C num features
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
-        # Tin = 622 frames, N examples = 32, C  = 768 features
         T_in, N, C = inputs.shape  # TNC
 
 
-        # 24, 32 = (2 * in_fts)
+        # 24, 32 = (2 * in_fts) = 768
+
+        # num_features // channels == width, so guaranteed to work
         # (T,N,C) -> (N,C,T) -> (N, 24, 32, T) = (32, (24, 32), 622)
         x = inputs.movedim(0, -1).reshape(N, self.channels, self.width, T_in)
 
         # (example, (filter, slot), time frames) = (32, 24, 32, 591)
         x = self.conv2d(x)
+        # deviates from TDS research paper:
+        # paper does a layer norm after 2d convo
         x = self.relu(x)
+
+
 
         # reshape (32, 768, 591) 24*32=768
         # movedim (591, 32, 768)
@@ -326,7 +330,9 @@ class TDSConvEncoder(nn.Module):
             # 4 convolutions
             tds_conv_blocks.extend(
                 [
-                    # 24, 32, 32
+                    # layer_norm = nn.LayerNorm(channels * width)
+                    # chs=24, layer_norm_width=32, kernel_w=32
+                    # chs = in & out
                     TDSConv2dBlock(channels, num_features // channels, kernel_width),
                     # 768
                     TDSFullyConnectedBlock(num_features),
@@ -339,6 +345,7 @@ class TDSConvEncoder(nn.Module):
 
 RNN_CLASSES = {
     "lstm": nn.LSTM,
+    "gre": nn.GRU,
     "rnn": nn.RNN,
 }
 class RNNEncoder(nn.Module):
@@ -346,6 +353,7 @@ class RNNEncoder(nn.Module):
             self,
             rnn_type: str,
             num_features: int,
+            # STM
             hidden_size: int,
             num_layers: int,
             bidirectional: bool,
@@ -356,6 +364,10 @@ class RNNEncoder(nn.Module):
         rnn_class = RNN_CLASSES.get(rnn_type.lower())
         if rnn_class is None:
             raise ValueError(f"Unsupported rnn type {rnn_type}")
+        # LSTM: forget gate, input gate, output gate
+        # 4 W's and 4 b's
+        # hidden state = STM
+        # cell state = LTM
         self.rnn = rnn_class(
             input_size=num_features,
             hidden_size=hidden_size,

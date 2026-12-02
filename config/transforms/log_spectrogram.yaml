@@ -33,6 +33,7 @@ band_rotation:
     # you can modify these parameters
     offsets: [-1, 0, 1]
 
+# moves the window: check if it's both training window & real label window move
 # adds noise to data to augment it, so regularizer? (me note)
 temporal_jitter:
   _target_: emg2qwerty.transforms.TemporalAlignmentJitter
@@ -42,11 +43,20 @@ temporal_jitter:
 # bin 0: freq 0:
 # bin 1: freq 31.25: oscillation component at 31.25
 # 64 nfft = 64 instances of 0.5 ms
+# fbins DNE yet
+# 2000 Hz = 2000 measures per second = 1 measure per 0.5 ms
+
+# before logspec = 10,000 (10,000,2,16)
+# after logspc = (10,000-62)//16 = 622 frames (622,2,16,33)
+# 10,000/16 = 125 = 125 summaries per second
 logspec:
   _target_: emg2qwerty.transforms.LogSpectrogram
   n_fft: 64 # each frame covers 64 instances of 0.5 ms, so 32 ms
   # next frame starts 8 ms later
+  # TUNE THIS!
   hop_length: 16  # Downsamples from 2kHz to 125Hz
+
+
 
 # paper: max 3 masks of segments of length up to 200 ms
 # frequency masking max 2 masks up to

@@ -496,7 +496,7 @@ class WindowedEMGDataset(torch.utils.data.Dataset):
         # 2 kHz (2000 samples per second, 8000 is 4 seconds)
         # offset is our starting point for the new window idx=1
         # so we're on the 4 second mark
-        offset = idx * self.stride
+        offset = idx * self.stride # stride not set so matches window length
 
         # TODO(christian): this is applying the data augmentation!
         leftover = len(self.session) - (offset + self.window_length)
@@ -527,23 +527,24 @@ class WindowedEMGDataset(torch.utils.data.Dataset):
         # Extract labels corresponding to the original (un-padded) window.
         # note: this is the tiled window
         timestamps = window[EMGSessionData.TIMESTAMPS]
-        # offset = (idx * stride) + jitter
-        # window_start = offset - lookback
-        # (idx * stride) + jitter -  [(idx * stride) + jitter - lookback] =
-        # (idx * stride) + jitter - (idx * stride) - jitter + lookback =
-        # lookback
+        # just think of window_length*idx + jitter as the new position
+        # [start_t=0+j] = [start_t=j]
+        # [start_t=8000+j] = [start_t=8000+j]
         start_t = timestamps[offset - window_start]
+        # [0+j+8000=8000+j] | [end_t=8000+j] = [j:7999+j]
+        # [8000+j+8000=16000+j] | [end_t=16000+j] = [8000+j:15999+j]
         end_t = timestamps[(offset + self.window_length - 1) - window_start]
 
 
-        # (TODO) christian GROUND TRUTH WINDOW
+        # so as we move window_length we move the target window's label data
+        # training windows just vary wrt added context: past & future
         label_data = self.session.ground_truth(start_t, end_t)
 
         # so training example = actual target window of 4 sec +
         # the emg context .8 s of past and .2 s future
         labels = torch.as_tensor(label_data.labels)
 
-        return emg, labels
+        return emg, labels #note: we don't send back the target frame without context
 
     @staticmethod
     def collate(

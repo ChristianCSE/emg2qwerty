@@ -13,6 +13,7 @@ defaults:
   - cluster: local
   - _self_
 
+# re-use seed for iterations to avoid any inconsistencies
 seed: 1501
 # overloaded number
 # 32 electrodes, 32 kernel width,

@@ -2,9 +2,17 @@
 decoder:
   _target_: emg2qwerty.decoder.CTCBeamDecoder
   beam_size: 50
+
+  # top k branches stem out from each beam
+  # so each of the 50 beams would have 10 candidates
+  # NOTE: we keep top beams, so a single beam can have
+  # 10 branches replace 10 old beams if the branches'
+  # sequence probability are better
   max_labels_per_timestep: 10
   lm_path: ${hydra:runtime.cwd}/models/lm/wikitext-103-6gram-charlm.bin
+  # how much emphasis we want on the LM model
   lm_weight: 2.0
+  # pushes model to be pro-insertion 
   insertion_bonus: 2.0
   delete_key: Key.backspace
 # note: we can push the model to do insertions over other operations!
