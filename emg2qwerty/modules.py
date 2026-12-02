@@ -345,7 +345,7 @@ class TDSConvEncoder(nn.Module):
 
 RNN_CLASSES = {
     "lstm": nn.LSTM,
-    "gre": nn.GRU,
+    "gru": nn.GRU,
     "rnn": nn.RNN,
 }
 class RNNEncoder(nn.Module):
