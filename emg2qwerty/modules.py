@@ -8,7 +8,7 @@ from collections.abc import Sequence
 
 import torch
 from torch import nn
-
+import numpy as np
 
 class SpectrogramNorm(nn.Module):
     """A `torch.nn.Module` that applies 2D batch normalization over spectrogram
@@ -208,6 +208,8 @@ class MultiBandRotationInvariantMLP(nn.Module):
         return torch.stack(outputs_per_band, dim=self.stack_dim)
 
 
+# temporal convolution: kernel_width = contiguous frames we convolute on
+# s=1,p=0, so one cell is 32 frames on one given feature
 class TDSConv2dBlock(nn.Module):
     """A 2D temporal convolution block as per "Sequence-to-Sequence Speech
     Recognition with Time-Depth Separable Convolutions, Hannun et al"
@@ -222,17 +224,17 @@ class TDSConv2dBlock(nn.Module):
         kernel_width (int): The kernel size of the temporal convolution.
     """
 
-    # 24, 32, 32
-    # (input_ch=24, output_ch=32, kernel=(1,32))
+    # 24, 24, 32
+    # (input_ch=24, layer_norm_width=24, kernel=(1,32))
     def __init__(self, channels: int, width: int, kernel_width: int) -> None:
         super().__init__()
         self.channels = channels
         self.width = width
 
-        # 24, 32, 32
+        # (N, chs, mlp_fts // chs, T) convo (Chout, Chin, 1, kw)
         self.conv2d = nn.Conv2d(
-            in_channels=channels,
-            out_channels=channels,
+            in_channels=channels, # channels in kernel
+            out_channels=channels, # number of individual kernels
             kernel_size=(1, kernel_width),
         )
         self.relu = nn.ReLU()
@@ -248,9 +250,16 @@ class TDSConv2dBlock(nn.Module):
 
         # num_features // channels == width, so guaranteed to work
         # (T,N,C) -> (N,C,T) -> (N, 24, 32, T) = (32, (24, 32), 622)
+        # groups, fts_in_group: so each channel carries different features from the MLP
+        # T is column so all time frames & 32 = rows = different activation features from MLP (0-32)
         x = inputs.movedim(0, -1).reshape(N, self.channels, self.width, T_in)
 
-        # (example, (filter, slot), time frames) = (32, 24, 32, 591)
+        # in: (32, (24, 32), 622) | k=(1,32) s=1,p=0
+        # 622+2(0)-32//1 + 1 = 591
+        # 32+2(0)-1//1 + 1 = 32
+        # out: (32, 24, 32, 591) = (N, 24 kernels, 32 fts (each containing 24 fts) (from kernel),
+        # 591 reframed frames
+        # (example, (groups, fts_in_group), time frames) = (32, 24, 32, 591)
         x = self.conv2d(x)
         # deviates from TDS research paper:
         # paper does a layer norm after 2d convo
@@ -264,11 +273,20 @@ class TDSConv2dBlock(nn.Module):
 
         # Skip connection after downsampling
         T_out = x.shape[0] # time = 591
-        # starts backwards from last index and gets 591 entries
+        # starts backwards from last index and gets 591 entries input = (622 tf,32 ex,768fts)
         # i[-t] = (591, N, C)
+        # (591, 32, 768) + (591, N, C) | 591 are contiguous 32 time frames in x but inputs are
+        # 622 time frames, which do overlap by 75% (hop = 8 ms and length = 32 ms) but x has
+        # 32 frames so 32*32 ms, and hop/stride = 1 frame = 32 ms, 1/32 new frame so 31/33 overlap?
+        # but what is this residual connection even doing?
+        # -591 => inputs[31:]
+        # x[0=>[0:31]] + inputs[31]; x[1=>[1:32]] + inputs[32]
+        # 1 frame difference, conv2d moves 1 frame at a time (1x32)
         x = x + inputs[-T_out:] 
 
-        # Layer norm over C
+        # Layer norm over C = 768 convo fts (24 kernels over the 768 fts from the mlp)
+        # the convo works in that a kernel result has its map cell contain 24 of the fts (depth)
+        # from the mlp in the convo kernel result 
         return self.layer_norm(x)  # TNC
 
 
@@ -387,11 +405,10 @@ class RNNEncoder(nn.Module):
             self.proj = nn.Linear(output_size, num_features)
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
-        # TODO(christian) just one for accurate dim reporting
-        # print(inputs.shape)
         out, _ = self.rnn(inputs)
         out = self.proj(out)
         if self.trim:
             return out[self.trim:]
         else:
             return out
+

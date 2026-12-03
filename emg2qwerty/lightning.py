@@ -215,12 +215,19 @@ class TDSConvCTCModule(pl.LightningModule):
 
             # input: (T frames, N ex (windows), band, electrode, freq bins)
             # input: (T, N, 2, 16, 33)
+
+            # (T,N,electrode*fbins=528)(in_ft*mlp_fts) = (mlp_fts)
+            # - separately by writs & each wrist iteration moves the band 3 ways
             MultiBandRotationInvariantMLP(
                 in_features=in_features,
                 mlp_features=mlp_features,
                 num_bands=self.NUM_BANDS,
+                # test turning off
+                offsets=(0,)
             ),
 
+            # technically different features since they map to individual wrists, from
+            # two different applied projection matrices (affine tf's) 
             # (T, N, num_features) = [622, 32, 2=stacking both writs, 384]
             nn.Flatten(start_dim=2), # [622, 32, 2=stacking both writs * 384]
             # TODO(christian) fully convolutional encoder built using
