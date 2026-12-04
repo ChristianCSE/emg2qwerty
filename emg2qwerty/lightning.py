@@ -25,7 +25,7 @@ from emg2qwerty.modules import (
     MultiBandRotationInvariantMLP,
     SpectrogramNorm,
     TDSConvEncoder,
-    RNNEncoder,
+    RNNEncoder, TDSBiLSTMEncoder,
 )
 from emg2qwerty.transforms import Transform
 
@@ -406,6 +406,7 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
     def __init__(
         self,
         block_channels: Sequence[int],
+        kernel_width: int,
         in_features: int,
         mlp_features: Sequence[int],
         hidden_size: int,
@@ -423,6 +424,7 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
         self.save_hyperparameters()
         num_features = self.NUM_BANDS * mlp_features[-1]
 
+
         self.model = nn.Sequential(
             # (T,N,bands=2,C=electrodes=16,freq_bins)
             # batch by 32 electrodes
@@ -435,24 +437,15 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
             ),
             # (T, N, num_features)
             nn.Flatten(start_dim=2),
-
-            TDSConvEncoder(
+            TDSBiLSTMEncoder(
+                tds_convo_encoder = TDSConvEncoder(
                 num_features=num_features,  # 768
                 block_channels=block_channels,
                 # kernel_width: 32  from tds...yml
                 kernel_width=kernel_width,
-            ),
-
-            RNNEncoder(
-                rnn_type=rnn_type,
+                ),
                 num_features=num_features,
-                hidden_size=hidden_size,
-                num_layers=num_layers,
-                bidirectional=bidirectional,
-                dropout=dropout,
-                trim=trim,
             ),
-
             # (T, N, num_classes)
             nn.Linear(num_features, charset().num_classes),
             # probabilities
