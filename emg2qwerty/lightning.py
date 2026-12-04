@@ -409,21 +409,11 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
         kernel_width: int,
         in_features: int,
         mlp_features: Sequence[int],
-        hidden_size: int,
-        num_layers: int,
-        rnn_type: str,
-        bidirectional: bool,
-        dropout: float,
-        trim: int,
-        optimizer: DictConfig,
-        lr_scheduler: DictConfig,
         decoder: DictConfig,
     ) -> None:
-        # pl.LightningDataModule.__init__
         super(TDSConvCTCModule, self).__init__()
         self.save_hyperparameters()
         num_features = self.NUM_BANDS * mlp_features[-1]
-
 
         self.model = nn.Sequential(
             # (T,N,bands=2,C=electrodes=16,freq_bins)
