@@ -274,3 +274,14 @@ class SpecAugment:
 
         # (..., C, freq, T) -> (T, ..., C, freq)
         return x.movedim(-1, 0)
+
+@dataclass
+class ElectrodeAugment:
+    # make these electrodes inactive, essentially masking
+    inactive_electrodes: Sequence[int] = ()
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        # (T, 2, 16)
+        active_electrodes = tensor.clone()
+        active_electrodes[:, :, list(self.inactive_electrodes)] = 0
+        return active_electrodes

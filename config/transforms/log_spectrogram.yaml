@@ -71,6 +71,10 @@ specaug:
   n_freq_masks: 2
   freq_mask_param: 4
 
+electrode_aug:
+  _target_: emg2qwerty.transforms.ElectrodeAugment
+  inactive_electrodes: []
+
 # this is for one window
 # one window = 10k - nfft // 2 + 1 = 622 frames
 # frame = 32 seconds
@@ -85,6 +89,7 @@ specaug:
 transforms:
   train:
     - ${to_tensor}
+    - ${electrode_aug}
     - ${band_rotation}
     - ${temporal_jitter}
     - ${logspec}
@@ -92,6 +97,7 @@ transforms:
 
   val:
     - ${to_tensor}
+    - ${electrode_aug}
     - ${logspec}
 
   test: ${transforms.val}
