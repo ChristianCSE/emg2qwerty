@@ -400,3 +400,76 @@ class RNNCTCModule(TDSConvCTCModule):
                 for phase in ["train", "val", "test"]
             }
         )
+
+
+class TDSBiLSTCTCMModule(TDSConvCTCModule):
+    def __init__(
+        self,
+        block_channels: Sequence[int],
+        in_features: int,
+        mlp_features: Sequence[int],
+        hidden_size: int,
+        num_layers: int,
+        rnn_type: str,
+        bidirectional: bool,
+        dropout: float,
+        trim: int,
+        optimizer: DictConfig,
+        lr_scheduler: DictConfig,
+        decoder: DictConfig,
+    ) -> None:
+        # pl.LightningDataModule.__init__
+        super(TDSConvCTCModule, self).__init__()
+        self.save_hyperparameters()
+        num_features = self.NUM_BANDS * mlp_features[-1]
+
+        self.model = nn.Sequential(
+            # (T,N,bands=2,C=electrodes=16,freq_bins)
+            # batch by 32 electrodes
+            SpectrogramNorm(channels=self.NUM_BANDS * self.ELECTRODE_CHANNELS),
+            # (T, N, bands, mlp_features[-1])
+            MultiBandRotationInvariantMLP(
+                in_features=in_features,
+                mlp_features=mlp_features,
+                num_bands=self.NUM_BANDS,
+            ),
+            # (T, N, num_features)
+            nn.Flatten(start_dim=2),
+
+            TDSConvEncoder(
+                num_features=num_features,  # 768
+                block_channels=block_channels,
+                # kernel_width: 32  from tds...yml
+                kernel_width=kernel_width,
+            ),
+
+            RNNEncoder(
+                rnn_type=rnn_type,
+                num_features=num_features,
+                hidden_size=hidden_size,
+                num_layers=num_layers,
+                bidirectional=bidirectional,
+                dropout=dropout,
+                trim=trim,
+            ),
+
+            # (T, N, num_classes)
+            nn.Linear(num_features, charset().num_classes),
+            # probabilities
+            nn.LogSoftmax(dim=-1),
+        )
+
+        # Criterion
+        self.ctc_loss = nn.CTCLoss(blank=charset().null_class)
+
+        # Decoder
+        self.decoder = instantiate(decoder)
+
+        # Metrics
+        metrics = MetricCollection([CharacterErrorRates()])
+        self.metrics = nn.ModuleDict(
+            {
+                f"{phase}_metrics": metrics.clone(prefix=f"{phase}/")
+                for phase in ["train", "val", "test"]
+            }
+        )

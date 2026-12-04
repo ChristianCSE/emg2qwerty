@@ -9,6 +9,8 @@ from collections.abc import Sequence
 import torch
 from torch import nn
 import numpy as np
+from torch.nn.utils.rnn import pack_padded_sequence
+
 
 class SpectrogramNorm(nn.Module):
     """A `torch.nn.Module` that applies 2D batch normalization over spectrogram
@@ -287,7 +289,7 @@ class TDSConv2dBlock(nn.Module):
         # Layer norm over C = 768 convo fts (24 kernels over the 768 fts from the mlp)
         # the convo works in that a kernel result has its map cell contain 24 of the fts (depth)
         # from the mlp in the convo kernel result 
-        return self.layer_norm(x)  # TNC
+        return self.layer_norm(x)  # TNC = (591 convoTime, 32 examples, 768 convo_fts)
 
 
 class TDSFullyConnectedBlock(nn.Module):
@@ -351,7 +353,10 @@ class TDSConvEncoder(nn.Module):
                     # layer_norm = nn.LayerNorm(channels * width)
                     # chs=24, layer_norm_width=32, kernel_w=32
                     # chs = in & out
+
+                    # TNC = (591 convoTime, 32 examples, 768 convo_fts)
                     TDSConv2dBlock(channels, num_features // channels, kernel_width),
+                    # TNC = (591 convoTime, 32 examples, 768 convo_fts)
                     # 768
                     TDSFullyConnectedBlock(num_features),
                 ]
@@ -366,6 +371,7 @@ RNN_CLASSES = {
     "gru": nn.GRU,
     "rnn": nn.RNN,
 }
+
 class RNNEncoder(nn.Module):
     def __init__(
             self,
@@ -412,3 +418,25 @@ class RNNEncoder(nn.Module):
         else:
             return out
 
+class TDSBiLSTMEncoder(nn.Module):
+    def __init__(self, tds_convo_encoder: TDSConvEncoder, num_features: int = 768) -> None:
+        super().__init__()
+        #output: TNC = (591 convoTime, 32 examples, 768 convo_fts)
+        self.tds_convo_encoder = tds_convo_encoder
+        self.lstm = nn.LSTM(
+            input_size= num_features,
+            hidden_size= num_features // 2,
+            bidirectional= True,
+        )
+
+    # (T, N, num_features)
+    # [622, 32, 2=stacking both writs * 384]
+    def forward(self, x, output_length):
+        # output: TNC = (591 convoTime, 32 examples, 768 convo_fts)
+        tds_convo_output = self.tds_convo_encoder(x)
+        packed_seq = pack_padded_sequence(
+            tds_convo_output, output_length, enforce_sorted=False
+        )
+        out, _ = self.lstm(packed_seq)
+        out, _ = pack_padded_sequence(out, total_length=tds_convo_output.size(0))
+        return out
