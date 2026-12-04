@@ -4,7 +4,7 @@
 # This source code is licensed under the license found in the
 # LICENSE file in the root directory of this source tree.
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Sequence, Iterable
 from dataclasses import dataclass
 from typing import Any, TypeVar
 
@@ -205,6 +205,27 @@ class LogSpectrogram:
         spec = self.spectrogram(x)  # (..., C, freq, T)
         logspec = torch.log10(spec + 1e-6)  # (..., C, freq, T)
         return logspec.movedim(-1, 0)  # (T, ..., C, freq)
+
+# oneoff script
+# specaug.inactive_bins=[32, 31, 30, 29]
+def rank_low_power_bins(
+    train_sessions: Iterable[np.ndarray],
+    k: int,
+    log_spectrogram: LogSpectrogram
+) -> list[int]:
+    to_tensor = ToTensor()
+    total_power = torch.zeros(log_spectrogram.n_fft // 2 + 1, dtype=torch.float64)
+    with torch.no_grad():
+        for session in train_sessions:
+            raw = to_tensor(session)
+            if raw.shape[0] < log_spectrogram.n_fft:
+                continue
+            spec = log_spectrogram.spectrogram(raw.movedim(0, -1))
+            total_power += spec.sum(dim=(0, 1, 3), dtype=torch.float64)
+    if not torch.isfinite(total_power).all() or not (total_power > 0).any():
+        raise ValueError("Expected finite, nonzero spectrogram power in training sessions")
+    # Each bin has the same observation count, so sums and means rank identically.
+    return total_power.argsort(stable=True)[:k].tolist()
 
 # this is just a single window, a single example / sample, a single
 # entry in our entire batch
