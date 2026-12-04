@@ -419,8 +419,17 @@ class RNNEncoder(nn.Module):
             return out
 
 class BiLSTMEncoder(nn.Module):
-    def __init__(self, num_features: int = 768) -> None:
+    def __init__(self,
+                 num_features: int, # 768 = 2 * mlp_features
+                 block_channels: Sequence[int] = (24, 24, 24, 24),
+                 kernel_width: int = 32, ) -> None:
         super().__init__()
+        tds_encoder = TDSConvEncoder(
+            num_features=num_features,  # 768
+            block_channels=block_channels,
+            # kernel_width: 32  from tds...yml
+            kernel_width=kernel_width,
+        ),
         #output: TNC = (591 convoTime, 32 examples, 768 convo_fts)
         self.lstm = nn.LSTM(
             input_size= num_features,
@@ -431,9 +440,5 @@ class BiLSTMEncoder(nn.Module):
     # (T, N, num_features)
     # [622, 32, 2=stacking both writs * 384]
     def forward(self, features, output_length):
-        packed_seq = pack_padded_sequence(
-            features, output_length.to(device="cpu", dtype=torch.long), enforce_sorted=False
-        )
-        out, _ = self.lstm(packed_seq)
-        out, _ = pad_packed_sequence(out, total_length=features.size(0))
+        
         return out

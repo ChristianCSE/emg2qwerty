@@ -429,14 +429,10 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
             ),
             # (T, N, num_features)
             nn.Flatten(start_dim=2),
-            TDSConvEncoder(
-                num_features=num_features,  # 768
-                block_channels=block_channels,
-                # kernel_width: 32  from tds...yml
-                kernel_width=kernel_width,
-            ),
             BiLSTMEncoder(
-                num_features=num_features,
+                num_features,
+                block_channels,
+                kernel_width,
             ),
             # (T, N, num_classes)
             nn.Linear(num_features, charset().num_classes),
