@@ -76,9 +76,6 @@ class WindowedEMGDataModule(pl.LightningDataModule):
         # then concat them. We concat all sessions
         self.train_dataset = ConcatDataset(
             [
-                # TODO(Christian): lecture
-                # includes some of the hparams of the input?
-                # tells us how it loads the data emgsessiondata function
                 WindowedEMGDataset(
                     hdf5_path,
                     transform=self.train_transform,
@@ -90,7 +87,6 @@ class WindowedEMGDataModule(pl.LightningDataModule):
                 for hdf5_path in self.train_sessions
             ]
         )
-        # TODO(christian) print 1 iteration
         self.val_dataset = ConcatDataset(
             [
                 WindowedEMGDataset(
@@ -110,10 +106,8 @@ class WindowedEMGDataModule(pl.LightningDataModule):
                     transform=self.test_transform,
                     # Feed the entire session at once without windowing/padding
                     # at test time for more realism
-                    # window_length=None,
-                    # padding=(0, 0),
-                    window_length=self.test_window_length,
-                    padding=tuple(self.test_padding),
+                    window_length=None,
+                    padding=(0, 0),
                     jitter=False,
                 )
                 for hdf5_path in self.test_sessions

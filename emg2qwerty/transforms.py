@@ -195,6 +195,10 @@ class LogSpectrogram:
             # as to be more faithful to real-time/streaming execution.
             center=False,
         )
+        # temp_spec = self.spectrogram
+        # (wrist, electrodes, fbins, T)
+        # temp_spec_mean = temp_spec.mean(dim=(0, 1, 3)).tolist()
+        # print(f'temp_spec_mean {temp_spec_mean}')
 
     def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
         x = tensor.movedim(0, -1)  # (T, ..., C) -> (..., C, T)
