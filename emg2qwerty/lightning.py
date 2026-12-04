@@ -409,6 +409,8 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
         kernel_width: int,
         in_features: int,
         mlp_features: Sequence[int],
+        optimizer: DictConfig,
+        lr_scheduler: DictConfig,
         decoder: DictConfig,
     ) -> None:
         super(TDSConvCTCModule, self).__init__()
