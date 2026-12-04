@@ -424,12 +424,12 @@ class BiLSTMEncoder(nn.Module):
                  block_channels: Sequence[int] = (24, 24, 24, 24),
                  kernel_width: int = 32, ) -> None:
         super().__init__()
-        tds_encoder = TDSConvEncoder(
+        self.tds_convo = TDSConvEncoder(
             num_features=num_features,  # 768
             block_channels=block_channels,
             # kernel_width: 32  from tds...yml
             kernel_width=kernel_width,
-        ),
+        )
         #output: TNC = (591 convoTime, 32 examples, 768 convo_fts)
         self.lstm = nn.LSTM(
             input_size= num_features,
@@ -439,6 +439,6 @@ class BiLSTMEncoder(nn.Module):
 
     # (T, N, num_features)
     # [622, 32, 2=stacking both writs * 384]
-    def forward(self, features, output_length):
-        
+    def forward(self, x):
+        out, _ = self.lstm(self.tds_convo(x))
         return out
