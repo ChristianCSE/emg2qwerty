@@ -25,7 +25,7 @@ from emg2qwerty.modules import (
     MultiBandRotationInvariantMLP,
     SpectrogramNorm,
     TDSConvEncoder,
-    RNNEncoder, TDSBiLSTMEncoder,
+    RNNEncoder, BiLSTMEncoder,
 )
 from emg2qwerty.transforms import Transform
 
@@ -429,13 +429,13 @@ class TDSBiLSTCTCMModule(TDSConvCTCModule):
             ),
             # (T, N, num_features)
             nn.Flatten(start_dim=2),
-            TDSBiLSTMEncoder(
-                tds_convo_encoder = TDSConvEncoder(
+            TDSConvEncoder(
                 num_features=num_features,  # 768
                 block_channels=block_channels,
                 # kernel_width: 32  from tds...yml
                 kernel_width=kernel_width,
-                ),
+            ),
+            BiLSTMEncoder(
                 num_features=num_features,
             ),
             # (T, N, num_classes)
