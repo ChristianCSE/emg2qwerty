@@ -9,7 +9,7 @@ from collections.abc import Sequence
 import torch
 from torch import nn
 import numpy as np
-from torch.nn.utils.rnn import pack_padded_sequence
+from torch.nn.utils.rnn import pack_padded_sequence, pad_packed_sequence
 
 
 class SpectrogramNorm(nn.Module):
@@ -438,5 +438,5 @@ class TDSBiLSTMEncoder(nn.Module):
             tds_convo_output, output_length, enforce_sorted=False
         )
         out, _ = self.lstm(packed_seq)
-        out, _ = pack_padded_sequence(out, total_length=tds_convo_output.size(0))
+        out, _ = pad_packed_sequence(out, total_length=tds_convo_output.size(0))
         return out
