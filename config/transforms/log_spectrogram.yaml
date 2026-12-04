@@ -70,6 +70,7 @@ specaug:
   # max mask out frequency bins = 8
   n_freq_masks: 2
   freq_mask_param: 4
+  inactive_frequency_bins: []
 
 electrode_aug:
   _target_: emg2qwerty.transforms.ElectrodeAugment

@@ -238,6 +238,8 @@ class SpecAugment:
     freq_mask_param: int = 0
     iid_freq_masks: bool = True
     mask_value: float = 0.0
+    inactive_frequency_bins: Sequence[int] = ()
+    frequency_fill_value: float = -6.0
 
     def __post_init__(self) -> None:
         self.time_mask = torchaudio.transforms.TimeMasking(
@@ -266,6 +268,18 @@ class SpecAugment:
         n_t_masks = np.random.randint(self.n_time_masks + 1)
         for _ in range(n_t_masks):
             x = self.time_mask(x, mask_value=self.mask_value)
+
+        if len(self.inactive_frequency_bins) > 0:
+            # (C, freq, T) freq_bin = -2
+            num_bins = x.shape[-2]
+            for freq_bin in self.inactive_frequency_bins:
+                if freq_bin < 0 or freq_bin >= num_bins:
+                    raise ValueError("out of range frequency bin")
+            x = x.clone()
+            x[...,list(self.inactive_frequency_bins),:] = self.frequency_fill_value
+            # don't do additional masking!
+            return x.movedim(-1,0)
+
 
         # Frequency masks
         n_f_masks = np.random.randint(self.n_freq_masks + 1)
