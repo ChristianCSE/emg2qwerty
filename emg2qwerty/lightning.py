@@ -217,7 +217,7 @@ class TDSConvCTCModule(pl.LightningModule):
                 mlp_features=mlp_features,
                 num_bands=self.NUM_BANDS,
                 # test turning off
-                offsets=(0,)
+                # offsets=(0,)
             ),
 
             # technically different features since they map to individual wrists, from
