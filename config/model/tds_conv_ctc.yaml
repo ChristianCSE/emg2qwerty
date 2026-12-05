@@ -8,6 +8,7 @@ module:
   # used for convo: create 4 * [Convo2dbBlock, TDSFC(Linear-relu-linear-layer_norm)]
   block_channels: [24, 24, 24, 24]
   kernel_width: 32  # Total temporal receptive field of 125 samples given 4 layers
+  mlp_electrodes_offsets: [-1, 0, 1]
 
 # target label window = window_length
 # training window = window_length + context padding

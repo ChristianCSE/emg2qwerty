@@ -172,6 +172,7 @@ class TDSConvCTCModule(pl.LightningModule):
         optimizer: DictConfig,
         lr_scheduler: DictConfig,
         decoder: DictConfig,
+        mlp_electrodes_offsets: Sequence[int] = (-1, 0, 1),
     ) -> None:
         super().__init__()
         self.save_hyperparameters()
@@ -217,7 +218,7 @@ class TDSConvCTCModule(pl.LightningModule):
                 mlp_features=mlp_features,
                 num_bands=self.NUM_BANDS,
                 # test turning off
-                # offsets=(0,)
+                offsets=mlp_electrodes_offsets
             ),
 
             # technically different features since they map to individual wrists, from
@@ -373,7 +374,7 @@ class RNNCTCModule(TDSConvCTCModule):
             RNNEncoder(
                 rnn_type=rnn_type,
                 num_features=num_features,
-                hidden_size=hidden_size,
+                hidden_size=hidden_size, # units
                 num_layers=num_layers,
                 bidirectional=bidirectional,
                 dropout=dropout,
