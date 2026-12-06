@@ -323,13 +323,13 @@ class SpecAugment:
 
 @dataclass
 class ElectrodeAugment:
-    inactive_left_writs_electrodes: int = 0
-    inactive_right_writs_electrodes: int = 0
+    inactive_left_wrist_electrodes: int = 0
+    inactive_right_wrist_electrodes: int = 0
 
     def __post_init__(self) -> None:
         counts = (
-            self.inactive_left_writs_electrodes,
-            self.inactive_right_writs_electrodes,
+            self.inactive_left_wrist_electrodes,
+            self.inactive_right_wrist_electrodes,
         )
         if any(type(count) is not int or not 0 <= count <= 16 for count in counts):
             raise ValueError("Each inactive electrode count must be an integer from 0 to 16")
