@@ -75,7 +75,9 @@ specaug:
 
 electrode_aug:
   _target_: emg2qwerty.transforms.ElectrodeAugment
-  inactive_electrodes: []
+#  inactive_electrodes: []
+  inactive_left_wrist_electrodes: 0
+  inactive_right_wrist_electrodes: 0
 
 # this is for one window
 # one window = 10k - nfft // 2 + 1 = 622 frames

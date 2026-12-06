@@ -310,13 +310,37 @@ class SpecAugment:
         # (..., C, freq, T) -> (T, ..., C, freq)
         return x.movedim(-1, 0)
 
+# @dataclass
+# class ElectrodeAugment:
+#     # make these electrodes inactive, essentially masking
+#     inactive_electrodes: Sequence[int] = ()
+#
+#     def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+#         # (T, 2, 16)
+#         active_electrodes = tensor.clone()
+#         active_electrodes[:, :, list(self.inactive_electrodes)] = 0
+#         return active_electrodes
+
 @dataclass
 class ElectrodeAugment:
-    # make these electrodes inactive, essentially masking
-    inactive_electrodes: Sequence[int] = ()
+    inactive_left_writs_electrodes: int = 0
+    inactive_right_writs_electrodes: int = 0
+
+    def __post_init__(self) -> None:
+        counts = (
+            self.inactive_left_writs_electrodes,
+            self.inactive_right_writs_electrodes,
+        )
+        if any(type(count) is not int or not 0 <= count <= 16 for count in counts):
+            raise ValueError("Each inactive electrode count must be an integer from 0 to 16")
+
+        rng = np.random.default_rng(1501)
+        self.inactive_by_wrist = [
+            rng.permutation(16)[:count].tolist() for count in counts
+        ]
 
     def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
-        # (T, 2, 16)
-        active_electrodes = tensor.clone()
-        active_electrodes[:, :, list(self.inactive_electrodes)] = 0
-        return active_electrodes
+        masked = tensor.clone()  # (T, 2, 16), wrist axis ordered left, right
+        for wrist_index, inactive in enumerate(self.inactive_by_wrist):
+            masked[:, wrist_index, inactive] = 0
+        return masked
