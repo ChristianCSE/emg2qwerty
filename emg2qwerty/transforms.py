@@ -335,9 +335,9 @@ class ElectrodeAugment:
         if any(type(count) is not int or not 0 <= count <= 16 for count in counts):
             raise ValueError("Each inactive electrode count must be an integer from 0 to 16")
 
-        rng = np.random.default_rng(1501)
+        rand = np.random.default_rng(1501)
         self.inactive_by_wrist = [
-            rng.permutation(16)[:count].tolist() for count in counts
+            rand.permutation(16)[:count].tolist() for count in counts
         ]
 
     def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
