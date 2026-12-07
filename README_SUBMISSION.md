@@ -97,19 +97,19 @@ Checkpoint & log file
 `Baseline Greedy`
 ```
 TDS
-- ~/emg2qwerty/logs/2026-12-01/15-44-23/hyra_configs/config.yaml
+- ~/emg2qwerty/logs/2026-12-01/15-44-23/hydra_configs/config.yaml
 - ~/emg2qwerty/logs/2026-12-01/15-44-23/'epoch=52-step=6360.ckpt'
 
 BiLSTM
-- ~/emg2qwerty/logs/2026-12-01/16-45-33/hyra_configs/config.yaml
+- ~/emg2qwerty/logs/2026-12-01/16-45-33/hydra_configs/config.yaml
 - ~/emg2qwerty/logs/2026-12-01/16-45-33/'epoch=58-step=7080.ckpt'
 
 BiGru
-- ~/emg2qwerty/logs/2026-12-02/16-54-00/hyra_configs/config.yaml
+- ~/emg2qwerty/logs/2026-12-02/16-54-00/hydra_configs/config.yaml
 - ~/emg2qwerty/logs/2026-12-02/16-54-00/'epoch=56-step=6840.ckpt'
 
 Hybrid
-- ~/emg2qwerty/logs/2026-12-04/18-37-57/hyra_configs/config.yaml
+- ~/emg2qwerty/logs/2026-12-04/18-37-57/hydra_configs/config.yaml
 - ~/emg2qwerty/logs/2026-12-04/18-37-57/'epoch=58-step=7080.ckpt'
 ```
 
@@ -132,14 +132,16 @@ Hybrid
 `TDS wristband electrode rotation (RandomBandRotation off)`
 ```
 band_rotation.offsets=[0]
--emg2qwerty/logs/2026-12-01/19-36-26/hydra_configs
+- ~/emg2qwerty/logs/2026-12-01/19-36-26/hydra_configs/config.yaml
+- ~/emg2qwerty/logs/2026-12-01/19-36-26/checkpoints/'epoch=56-step=6840.ckpt'
 
 ```
 
 `TDS wristband electrode rotation (MultiBandRotationInvariantMLP off)`
 ```
 module.mlp_electrodes_offsets=[0]
-
+- ~/emg2qwerty/logs/2026-12-03/22-08-26/hydra_configs/config.yaml
+- ~/emg2qwerty/logs/2026-12-03/22-08-26/checkpoints/epoch=59-step=7200.ckpt
 ```
 
 `Both`
