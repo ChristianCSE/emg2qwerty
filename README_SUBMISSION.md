@@ -8,31 +8,27 @@ I've set trainer.max_epochs already to 60 in base.yaml, so it doesn't need to be
 
 `baseline model (model=tds_conv_ctc)`
 ```shell
-python -m emg2qwerty.train model=tds_conv_ctc user=single_user \
-trainer.accelerator=gpu trainer.devices=1 
+python -m emg2qwerty.train model=tds_conv_ctc user=single_user 
 ```
 Checkpoint & log file
 
 `baseline BiLSTM (model=rnn_ctc rnn_type=lstm bidirectional=true)`
 ```bash
 python -m emg2qwerty.train model=rnn_ctc user=single_user \
-module.bidirectional=true rnn_type=lstm \
-trainer.accelerator=gpu trainer.devices=1
+module.bidirectional=true rnn_type=lstm
 ```
 Checkpoint & log file
 
 `baseline BiGRU (model=rnn_ctc rnn_type=gru bidirectional=true)`
 ```bash
 python -m emg2qwerty.train model=rnn_ctc user=single_user \
-module.bidirectional=true rnn_type=gru \
-trainer.accelerator=gpu trainer.devices=1
+module.bidirectional=true rnn_type=gru
 ```
 Checkpoint & log file
 
 `baseline TDS-BiLSTM Hybrid (model=tds_bi_lstm_rnn_ctc)`
 ```bash
-python -m emg2qwerty.train model=tds_bi_lstm_rnn_ctc user=single_user \
-trainer.accelerator=gpu trainer.devices=1
+python -m emg2qwerty.train model=tds_bi_lstm_rnn_ctc user=single_user
 ```
 Checkpoint & log file
 
@@ -41,17 +37,16 @@ Checkpoint & log file
 `TDS wristband electrode rotation (RandomBandRotation off)`
 ```bash
 python -m emg2qwerty.train model=tds_conv_ctc user=single_user \
-trainer.accelerator=gpu trainer.devices=1 \
-'band_rotation.offsets=[0]'
+    'band_rotation.transform.offsets=[0,1]'
 ```
 Checkpoint & log file
 
 `TDS wristband electrode rotation (MultiBandRotationInvariantMLP off)`
 ```bash
 python -m emg2qwerty.train model=tds_conv_ctc user=single_user \
-trainer.accelerator=gpu trainer.devices=1 \
-'module.mlp_electrodes_offsets=[0]' 
+    'module.mlp_electrodes_offsets=[0,1]'
 ```
+
 Checkpoint & log file
 
 `Electrode Channel Ablation Masking`
@@ -59,9 +54,8 @@ The number is for the number of individual wristband electrodes that'll get mask
 The indices for the electrodes on the wristband  are randomly generated. 
 ```bash
 python -m emg2qwerty.train \
-  trainer.accelerator=gpu trainer.devices=1 \
   electrode_aug.inactive_left_wrist_electrodes=3 \
-  electrode_aug.inactive_right_wrist_electrodes=3 \ 
+  electrode_aug.inactive_right_wrist_electrodes=3 
 ```
 Checkpoint & log file
 
@@ -69,8 +63,7 @@ Checkpoint & log file
 Kernel size for the convolution 
 ```bash
 python -m emg2qwerty.train \
-  trainer.accelerator=gpu trainer.devices=1 \
-  module.kernel_width = 40 
+  module.kernel_width=40 
 ```
 Checkpoint & log file
 
@@ -79,8 +72,7 @@ This is the default masking behavior.
 On a given electrode we pick the number of masks, a random number between 0 and n_freq_masks, 
 and the size of the mask, a number between 0 and freq_mask_param.
 ```bash
-python -m emg2qwerty.train \ 
-  trainer.accelerator=gpu trainer.devices=1 \
+python -m emg2qwerty.train \
   specaug.freq_mask_param=6 specaug.n_freq_masks=5 
 ```
 Checkpoint & log file
@@ -89,7 +81,6 @@ Checkpoint & log file
 For all electrodes, the given bins are masked. 
 ````bash
 python -m emg2qwerty.train \
-  trainer.accelerator=gpu trainer.devices=1 \
   'specaug.inactive_frequency_bins=[29,30,31,32]'
 ````
 Checkpoint & log file
