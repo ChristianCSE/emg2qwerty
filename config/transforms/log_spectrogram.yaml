@@ -57,7 +57,7 @@ logspec:
   hop_length: 16  # Downsamples from 2kHz to 125Hz
 
 
-
+# per electrode
 # paper: max 3 masks of segments of length up to 200 ms
 # frequency masking max 2 masks up to
 # 4 continuous freq bins

@@ -290,6 +290,7 @@ class SpecAugment:
         for _ in range(n_t_masks):
             x = self.time_mask(x, mask_value=self.mask_value)
 
+        # per electrode masking
         if len(self.inactive_frequency_bins) > 0:
             # (C, freq, T) freq_bin = -2
             num_bins = x.shape[-2]
@@ -302,7 +303,7 @@ class SpecAugment:
             return x.movedim(-1,0)
 
 
-        # Frequency masks
+        # number of frequency masks
         n_f_masks = np.random.randint(self.n_freq_masks + 1)
         for _ in range(n_f_masks):
             x = self.freq_mask(x, mask_value=self.mask_value)
